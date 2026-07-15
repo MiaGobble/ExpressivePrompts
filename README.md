@@ -55,3 +55,6 @@ Config.HoldSoundId string -- The sound id for the hold sound
 Config.TriggerSoundId string -- The sound id for the hold trigger sound
 Config.SoundVolume number -- The volume of the prompt sounds
 ```
+
+# SCDS Rating
+<img src="./img/oib.png" alt="Alt Text" width="88" height="84">
