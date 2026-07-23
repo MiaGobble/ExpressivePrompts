@@ -13,7 +13,7 @@ return function(Scope : any, prompt, Config : {})
             Size = UDim2.fromOffset(24, 24),
             Position = UDim2.fromScale(0.5, 0.5),
             BackgroundTransparency = 1,
-            ImageTransparency = 1,
+            ImageTransparency = 0,
             Image = GAMEPAD_BUTTON_IMAGE[prompt.GamepadKeyCode],
             ImageColor3 = Config.TextColor,
         })
