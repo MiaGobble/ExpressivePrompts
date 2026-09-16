@@ -56,5 +56,13 @@ Config.TriggerSoundId string -- The sound id for the hold trigger sound
 Config.SoundVolume number -- The volume of the prompt sounds
 ```
 
+# Games Using This
+There are a *lot* of games on Roblox that use this library that are on charts. Some notable ones include:
+* Mini War
+* Sell Ores
+* Carve Wood
+* Container RNG
+* And more!
+
 # SCDS Rating
 <img src="./img/oib.png" alt="Alt Text" width="88" height="84">
