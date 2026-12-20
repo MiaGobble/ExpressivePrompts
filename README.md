@@ -16,7 +16,7 @@ You can install this from [Wally](https://wally.run/package/miagobble/expressive
 To get this working, simply insert it into your game, require it on the client, and call `Init()`!
 
 ## Configuration
-Every option lives in `ExpressivePrompts.Config`, grouped by what it changes. Each one is a [Seam](https://seam.igottic.com/) Value, so set it with `:Set()`. Changes apply live, including to prompts already on screen.
+You can change just about everything in `ExpressivePrompts.Config`. Each setting is a [Seam](https://seam.igottic.com/) Value, so set every one with `:Set()`. The best part is that any change can apply live while elements are on your screen!
 
 ```lua
 local ExpressivePrompts = require(path.to.ExpressivePrompts)
