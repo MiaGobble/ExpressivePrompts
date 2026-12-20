@@ -1,11 +1,11 @@
 return function(Scope : any, Seam : any, Config : {}, PromptUI, ButtonHeldDown, PromptTransparency, AspectRatioValue, CurrentBarSize, CurrentFrameScaleFactor) : {any}
 	local Frame = Scope:New("CanvasGroup", {
 		Size = Scope:Spring(Scope:Computed(function(Use)
-			return Use(ButtonHeldDown) and UDim2.fromScale(0.5, 1) or UDim2.fromScale(1, 1)
-		end), Config.MainSizeSpringSpeed, Config.MainSizeSpringDampening),
+			return if Use(ButtonHeldDown) then UDim2.fromScale(Use(Config.Motion.HeldWidthScale), 1) else UDim2.fromScale(1, 1)
+		end), Config.Springs.Size.Speed, Config.Springs.Size.Dampening),
 
 		Rotation = Scope:Spring(Scope:Computed(function(Use)
-			local RotationStrength = Use(Config.MainRotationStrength)
+			local RotationStrength = Use(Config.Motion.RotationStrength)
 
 			if Use(ButtonHeldDown) then
 				return -RotationStrength
@@ -14,24 +14,22 @@ return function(Scope : any, Seam : any, Config : {}, PromptUI, ButtonHeldDown, 
 			else
 				return RotationStrength
 			end
-		end), Config.MainRotationSpringSpeed, Config.MainRotationSpringDampening),
+		end), Config.Springs.Rotation.Speed, Config.Springs.Rotation.Dampening),
 		
-		BackgroundTransparency = Config.BackgroundTransparency,
-		GroupTransparency = Scope:Spring(PromptTransparency, 30, 1),
-		BackgroundColor3 = Config.BackgroundColor,
+		BackgroundTransparency = Config.Background.Transparency,
+		GroupTransparency = Scope:Spring(PromptTransparency, Config.Springs.Fade.Speed, Config.Springs.Fade.Dampening),
+		BackgroundColor3 = Config.Background.Color,
 		Parent = PromptUI,
 
 		[Seam.Children] = {
 			Scope:New("UICorner", {
-				CornerRadius = Scope:Computed(function(Use)
-					return UDim.new(0, Use(Config.CornerRadius))
-				end),
+				CornerRadius = Config.Background.CornerRadius,
 			}),
 
 			Scope:New("UIAspectRatioConstraint", {
 				AspectRatio = Scope:Spring(Scope:Computed(function(Use)
 					return Use(ButtonHeldDown) and 1 or Use(AspectRatioValue)
-				end), Config.AspectRatioSpringSpeed, Config.AspectRatioSpringDampening),
+				end), Config.Springs.AspectRatio.Speed, Config.Springs.AspectRatio.Dampening),
 			}),
 
 			Scope:New("Frame", {
@@ -39,26 +37,21 @@ return function(Scope : any, Seam : any, Config : {}, PromptUI, ButtonHeldDown, 
 				Position = UDim2.fromScale(0, 1),
 				AnchorPoint = Vector2.new(0, 1),
 				BorderSizePixel = 0,
-				BackgroundColor3 = Config.ProgressBarColor,
-				BackgroundTransparency = Config.ProgressBarTransparency,
+				BackgroundColor3 = Config.ProgressBar.Color,
+				BackgroundTransparency = Config.ProgressBar.Transparency,
 				Size = Scope:Computed(function(Use)
-					return UDim2.fromScale(Use(CurrentBarSize), Use(Config.ProgressBarYScale))
+					return UDim2.fromScale(Use(CurrentBarSize), Use(Config.ProgressBar.Height))
 				end),
 			}),
 
 			Scope:New("UIGradient", {
-				Rotation = 45,
-				Enabled = Config.ShowShimmer,
-
-				Transparency = NumberSequence.new{
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(0.5, 0.5),
-					NumberSequenceKeypoint.new(1, 0),
-				},
+				Rotation = Config.Shimmer.Rotation,
+				Enabled = Config.Shimmer.IsEnabled,
+				Transparency = Config.Shimmer.Transparency,
 
 				Offset = Scope:Spring(Scope:Computed(function(Use)
 					return Use(PromptTransparency) < 1 and Vector2.new(1, 0) or Vector2.new(-1, 0)
-				end), 8, 1),
+				end), Config.Springs.Shimmer.Speed, Config.Springs.Shimmer.Dampening),
 			}),
 		},
 	})
@@ -80,7 +73,7 @@ return function(Scope : any, Seam : any, Config : {}, PromptUI, ButtonHeldDown, 
 
 		[Seam.Children] = {
 			Scope:New("UIScale", {
-				Scale = Scope:Spring(CurrentFrameScaleFactor, 20, 0.7),
+				Scale = Scope:Spring(CurrentFrameScaleFactor, Config.Springs.InputScale.Speed, Config.Springs.InputScale.Dampening),
 			}),
 
 			Scope:New("Frame", {

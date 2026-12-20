@@ -1,44 +1,11 @@
 --[=[
 	Customizable UI that replaces the default for ProximityPrompt instances.
 
-	Below are the config entries:
-	
-	```
-	-- Since v1.0.0
-	Config.BackgroundTransparency number -- The background transparency
-	Config.BackgroundColor Color3 -- The background color
-	Config.TextColor Color3 -- The text and icon color
-	Config.SubTextColor Color3 -- The sub text color
-	Config.CornerRadius number -- The corner radius on the main background
-	Config.MainSizeSpringSpeed number -- The spring speed for the main size animation
-	Config.MainSizeSpringDampening number -- The spring dampening for the main size animation
-	Config.MainRotationSpringSpeed number -- The spring speed for the main rotation animation
-	Config.MainRotationSpringDampening number -- The spring dampening for the main rotation animation
-	Config.MainRotationStrength number -- How far the main frame can rotate
-	Config.AspectRatioSpringSpeed number -- The spring speed for the aspect ratio animation
-	Config.AspectRatioSpringDampening number -- The spring dampening for the aspect ratio animation
-	Config.ProgressBarYScale number -- The Y scale (0-1) of the progress bar size
-	Config.ProgressBarColor -- The color of the progress bar
-	Config.ProgressBarTransparency number -- The transparency of the progress bar
-	Config.ShowShimmer boolean -- Whether the shimmer effect plays when the prompt appears
-	Config.GuiOffsetSpringSpeed number -- The spring speed for the BillboardGui animation
-	Config.GuiOffsetSpringDampening number -- The spring dampening for the BillboardGui animation
+	Every config entry is a Seam Value, so change it with `:Set()`. The README lists them all.
 
-	-- Since v1.1.0
-	Config.PromptHeight number -- The offset height for the prompt
-	Config.PromptWidth number -- The offset width for the prompt
-	Config.TextPaddingLeft number -- The offset padding left to the text
-	Config.ActionTextSize number -- The text size of the action text
-	Config.ObjectTextSize number -- The text size of the object text
-	Config.ActionTextFont Enum.Font -- The text font of the action text
-	Config.ObjectTextFont Enum.Font -- The text font of the object text
-	Config.ActionTextYOffset number -- The Y offset separating the text labels
-	Config.MiddlePadding number -- The middle padding offset between elements
-	Config.AppearSoundId string -- The sound id for the appear sound
-	Config.ClickSoundId string -- The sound id for the click sound
-	Config.HoldSoundId string -- The sound id for the hold sound
-	Config.TriggerSoundId string -- The sound id for the hold trigger sound
-	Config.SoundVolume number -- The volume of the prompt sounds
+	```lua
+	ExpressivePrompts.Config.Background.Color:Set(Color3.new(0, 0, 0))
+	ExpressivePrompts.Config.Sounds.IsEnabled:Set(false)
 	```
 
 	@class ExpressivePrompts
@@ -49,7 +16,6 @@ local ExpressivePrompts = {}
 -- Services
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local PlayersService = game:GetService("Players")
-local TextService = game:GetService("TextService")
 
 if not game:IsLoaded() then -- Useful for when loading this from a script in ReplicatedFirst
 	game.Loaded:Wait()
@@ -58,105 +24,37 @@ end
 -- Imports
 local Packages = script:FindFirstChild("Packages")
 local Seam = if Packages then require(Packages.Seam) else require(script.Parent.Seam)
+local Config = require(script.Config)
 local NewInputLabel = require(script.NewInputLabel)
 local NewInputConnections = require(script.NewInputConnections)
 local BuildFrames = require(script.BuildFrames)
-local SoundData = require(script.SoundData) -- Temporary to link up stinky code (maybe I should put all config in a module?)
 
 -- Variables
 local Scope = Seam.Scope(Seam)
 local Player = PlayersService.LocalPlayer
 local Gui = nil
 
--- Config
-ExpressivePrompts.Config = {
-	-- Since v1.0.0
-	BackgroundTransparency = Scope:Value(0.5),
-	BackgroundColor = Scope:Value(Color3.new(0.07, 0.07, 0.07)),
-	TextColor = Scope:Value(Color3.new(1, 1, 1)),
-	SubTextColor = Scope:Value(Color3.new(0.7, 0.7, 0.7)),
-	CornerRadius = Scope:Value(16),
-	MainSizeSpringSpeed = Scope:Value(20),
-	MainSizeSpringDampening = Scope:Value(0.4),
-	MainRotationSpringSpeed = Scope:Value(30),
-	MainRotationSpringDampening = Scope:Value(0.1),
-	MainRotationStrength = Scope:Value(5),
-	AspectRatioSpringSpeed = Scope:Value(20),
-	AspectRatioSpringDampening = Scope:Value(0.4),
-	ProgressBarYScale = Scope:Value(0.1),
-	ProgressBarColor = Scope:Value(Color3.new(1, 1, 1)),
-	ProgressBarTransparency = Scope:Value(0.5),
-	ShowShimmer = Scope:Value(true),
-	GuiOffsetSpringSpeed = Scope:Value(15),
-	GuiOffsetSpringDampening = Scope:Value(0.5),
-
-	-- Since v1.1.0
-	PromptHeight = Scope:Value(72),
-	PromptWidth = Scope:Value(72),
-	TextPaddingLeft = Scope:Value(72),
-	ActionTextSize = Scope:Value(19),
-	ObjectTextSize = Scope:Value(14),
-	ActionTextFont = Scope:Value(Enum.Font.GothamMedium),
-	ObjectTextFont = Scope:Value(Enum.Font.GothamMedium),
-	ActionTextYOffset = Scope:Value(9),
-	MiddlePadding = Scope:Value(24),
-	AppearSoundId = SoundData.AppearSoundId,
-	ClickSoundId = SoundData.ClickSoundId,
-	HoldSoundId = SoundData.HoldSoundId,
-	TriggerSoundId = SoundData.TriggerSoundId,
-	SoundVolume = SoundData.SoundVolume,
-}
-
-local function StripRichText(text)
-    return (text or ""):gsub("<[^>]+>", "")
-end
+ExpressivePrompts.Config = Config
 
 local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.ProximityPromptInputType)
 	local PromptScope = Scope:InnerScope()
-	local InputFrameScaleFactor = InputType == Enum.ProximityPromptInputType.Touch and 1.6 or 1.33
+	local InputFrameScaleFactor = if InputType == Enum.ProximityPromptInputType.Touch then Config.Motion.TouchPressScale else Config.Motion.PressScale
 	local CurrentFrameScaleFactor = PromptScope:Value(1)
 	local PromptTransparency = PromptScope:Value(1)
 	local ButtonHeldDown = PromptScope:Value(false)
 	local CurrentBarSize = PromptScope:Value(0)
 
-	-- Create reactive values
-	local ActionTextSize = PromptScope:Computed(function(Use)
-		local Text = StripRichText(Prompt.ActionText)
-
-		if Text == "" then
-			return Vector2.new(0, 0)
-		end
-
-		return TextService:GetTextSize(
-			Text,
-			Use(ExpressivePrompts.Config.ActionTextSize),
-			Use(ExpressivePrompts.Config.ActionTextFont),
-			Vector2.new(math.huge, math.huge)
-		)
-	end)
-
-	local ObjectTextSize = PromptScope:Computed(function(Use)
-		local Text = StripRichText(Prompt.ObjectText)
-
-		if Text == "" then
-			return Vector2.new(0, 0)
-		end
-
-		return TextService:GetTextSize(
-			Text,
-			Use(ExpressivePrompts.Config.ObjectTextSize),
-			Use(ExpressivePrompts.Config.ObjectTextFont),
-			Vector2.new(math.huge, math.huge)
-		)
-	end)
+	-- Measured from the rendered labels, so custom fonts, rich text, and localization are all counted
+	local ActionTextBounds = PromptScope:Value(Vector2.zero)
+	local ObjectTextBounds = PromptScope:Value(Vector2.zero)
 
 	local MaxTextWidth = PromptScope:Computed(function(Use)
-		return math.max(Use(ActionTextSize).X, Use(ObjectTextSize).X)
+		return math.max(Use(ActionTextBounds).X, Use(ObjectTextBounds).X)
 	end)
 
 	local PromptWidth = PromptScope:Computed(function(Use)
-		local BaseWidth = Use(ExpressivePrompts.Config.PromptWidth)
-		local ModifiedWidth = Use(MaxTextWidth) + Use(ExpressivePrompts.Config.TextPaddingLeft) + Use(ExpressivePrompts.Config.MiddlePadding)
+		local BaseWidth = Use(Config.Layout.IconOnlyWidth)
+		local ModifiedWidth = Use(MaxTextWidth) + Use(Config.Layout.TextPaddingLeft) + Use(Config.Layout.TextPaddingRight)
 
 		if (Prompt.ActionText ~= nil and Prompt.ActionText ~= "") or (Prompt.ObjectText ~= nil and Prompt.ObjectText ~= "") then
 			return ModifiedWidth
@@ -166,7 +64,7 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 	end)
 
 	local ActionTextYOffset = PromptScope:Computed(function(Use)
-		local TargetOffset = Use(ExpressivePrompts.Config.ActionTextYOffset)
+		local TargetOffset = Use(Config.ActionText.YOffset)
 
 		if Prompt.ObjectText ~= nil and Prompt.ObjectText ~= "" then
 			return TargetOffset
@@ -176,11 +74,11 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 	end)
 
 	local UISize = PromptScope:Computed(function(Use)
-		return UDim2.fromOffset(Use(PromptWidth), Use(ExpressivePrompts.Config.PromptHeight))
+		return UDim2.fromOffset(Use(PromptWidth), Use(Config.Layout.Height))
 	end)
 
 	local AspectRatioValue = PromptScope:Computed(function(Use)
-		return Use(PromptWidth) / Use(ExpressivePrompts.Config.PromptHeight)
+		return Use(PromptWidth) / Use(Config.Layout.Height)
 	end)
 
 	-- Hook connections (which also control sounds)
@@ -196,7 +94,7 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 	-- Make the billboard gui and main frame
 	local PromptUI : BillboardGui = PromptScope:New("BillboardGui", {
 		Name = `Prompt_{Prompt:GetFullName()}`,
-		AlwaysOnTop = true,
+		AlwaysOnTop = Config.Layout.AlwaysOnTop,
 		Parent = Gui,
 		Adornee = Prompt.Parent,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -210,14 +108,14 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 		end),
 
 		StudsOffset = PromptScope:Spring(PromptScope:Computed(function(Use)
-			return Use(PromptTransparency) < 1 and Vector3.new(0, 0, 0) or Vector3.new(-1, 0, 0)
-		end), ExpressivePrompts.Config.GuiOffsetSpringSpeed, ExpressivePrompts.Config.GuiOffsetSpringDampening)
+			return if Use(PromptTransparency) < 1 then Vector3.zero else Use(Config.Motion.SlideOffset)
+		end), Config.Springs.Slide.Speed, Config.Springs.Slide.Dampening)
 	})
 
 	local Frame : CanvasGroup, ResizeableInputFrame : Frame = unpack(BuildFrames(
 		PromptScope,
 		Seam,
-		ExpressivePrompts.Config,
+		Config,
 		PromptUI,
 		ButtonHeldDown,
 		PromptTransparency,
@@ -227,13 +125,13 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 	))
 
 	-- Make the text labels
-	local ActionText = PromptScope:New("TextLabel", {
+	PromptScope:New("TextLabel", {
 		Name = "ActionText",
 		Size = UDim2.fromScale(1, 1),
-		Font = ExpressivePrompts.Config.ActionTextFont,
-		TextSize = ExpressivePrompts.Config.ActionTextSize,
+		FontFace = Config.ActionText.FontFace,
+		TextSize = Config.ActionText.TextSize,
 		BackgroundTransparency = 1,
-		TextColor3 = ExpressivePrompts.Config.TextColor,
+		TextColor3 = Config.ActionText.Color,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = Frame,
 		Text = Prompt.ActionText,
@@ -242,21 +140,23 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 		RichText = true,
 
 		Position = PromptScope:Computed(function(Use)
-			return UDim2.new(0.5, Use(ExpressivePrompts.Config.TextPaddingLeft) - Use(PromptWidth) / 2, 0, Use(ActionTextYOffset))
+			return UDim2.new(0.5, Use(Config.Layout.TextPaddingLeft) - Use(PromptWidth) / 2, 0, Use(ActionTextYOffset))
 		end),
 
 		TextTransparency = PromptScope:Spring(PromptScope:Computed(function(Use)
 			return Use(ButtonHeldDown) and 1 or 0
-		end), 30, 1)
+		end), Config.Springs.TextFade.Speed, Config.Springs.TextFade.Dampening),
+
+		[Seam.FollowProperty "TextBounds"] = ActionTextBounds,
 	})
 
-	local ObjectText = PromptScope:New("TextLabel", {
+	PromptScope:New("TextLabel", {
 		Name = "ObjectText",
 		Size = UDim2.fromScale(1, 1),
-		Font = ExpressivePrompts.Config.ObjectTextFont,
-		TextSize = ExpressivePrompts.Config.ObjectTextSize,
+		FontFace = Config.ObjectText.FontFace,
+		TextSize = Config.ObjectText.TextSize,
 		BackgroundTransparency = 1,
-		TextColor3 = ExpressivePrompts.Config.SubTextColor,
+		TextColor3 = Config.ObjectText.Color,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = Frame,
 		Text = Prompt.ObjectText,
@@ -265,17 +165,19 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 		RichText = true,
 
 		Position = PromptScope:Computed(function(Use)
-			return UDim2.new(0.5, Use(ExpressivePrompts.Config.TextPaddingLeft) - Use(PromptWidth) / 2, 0, -10)
+			return UDim2.new(0.5, Use(Config.Layout.TextPaddingLeft) - Use(PromptWidth) / 2, 0, Use(Config.ObjectText.YOffset))
 		end),
 
 		TextTransparency = PromptScope:Spring(PromptScope:Computed(function(Use)
 			return Use(ButtonHeldDown) and 1 or 0
-		end), 30, 1)
+		end), Config.Springs.TextFade.Speed, Config.Springs.TextFade.Dampening),
+
+		[Seam.FollowProperty "TextBounds"] = ObjectTextBounds,
 	})
 
 	-- Create the input label
 	PromptScope:New(ResizeableInputFrame, {
-		[Seam.Children] = NewInputLabel(PromptScope, InputType, Prompt, ExpressivePrompts.Config)
+		[Seam.Children] = NewInputLabel(PromptScope, InputType, Prompt, Config)
 	})
 
 	-- If the user is on mobile or the prompt is clickable, create click detection
@@ -331,7 +233,7 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 		ButtonHeldDown:Set(false)
 		PromptTransparency:Set(1)
 
-		task.delay(2, function()
+		task.delay(Config.Motion.HideDuration:Get(), function()
 			PromptScope:Destroy()
 		end)
 	end

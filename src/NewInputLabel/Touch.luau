@@ -1,13 +1,13 @@
-return function(Scope : any, Prompt : ProximityPrompt, Config : {})
+return function(Scope : any, _prompt : ProximityPrompt, Config : {})
     return {
         Scope:New("ImageLabel", {
             Name = "ButtonImage",
-            ImageColor3 = Config.TextColor,
+            ImageColor3 = Config.Input.Color,
             BackgroundTransparency = 1,
-            Size = UDim2.fromOffset(25, 31),
+            Size = Config.Input.TouchIconSize,
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0.5, 0.5),
-            Image = "rbxasset://textures/ui/Controls/TouchTapIcon.png",
+            Image = Config.Input.TouchImage,
         })
     }
 end

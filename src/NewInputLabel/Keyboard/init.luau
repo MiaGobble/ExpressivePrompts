@@ -25,32 +25,32 @@ return function(Scope : any, prompt, Config : {})
 	AddedChildren[#AddedChildren + 1] = Scope:New("ImageLabel", {
 		Name = "ButtonImage",
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(28, 30),
+		Size = Config.Input.KeySize,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Image = "rbxasset://textures/ui/Controls/key_single.png",
-		ImageColor3 = Config.TextColor,
+		Image = Config.Input.KeyImage,
+		ImageColor3 = Config.Input.Color,
 	})
 
 	if buttonTextImage then
 		AddedChildren[#AddedChildren + 1] = Scope:New("ImageLabel", {
 			Name = "ButtonImage",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(36, 36),
+			Size = Config.Input.KeyIconSize,
 			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundTransparency = 1,
 			Image = buttonTextImage,
-			ImageColor3 = Config.TextColor,
+			ImageColor3 = Config.Input.Color,
 		})
 	elseif buttonTextString ~= nil and buttonTextString ~= "" then
 		AddedChildren[#AddedChildren + 1] = Scope:New("TextLabel", {
 			Name = "ButtonText",
 			Size = UDim2.fromScale(1, 1),
 			Position = UDim2.fromOffset(0, -1),
-			Font = Enum.Font.GothamMedium,
-			TextSize = if string.len(buttonTextString) > 2 then 12 else 14,
+			FontFace = Config.Input.FontFace,
+			TextSize = if string.len(buttonTextString) > 2 then Config.Input.LongTextSize else Config.Input.TextSize,
 			BackgroundTransparency = 1,
-			TextColor3 = Config.TextColor,
+			TextColor3 = Config.Input.Color,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Text = buttonTextString,
 		})
