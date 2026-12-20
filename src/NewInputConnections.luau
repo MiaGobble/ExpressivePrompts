@@ -15,8 +15,8 @@ local SoundService = game:GetService("SoundService")
 -- Imports
 local SoundData = require(script.Parent.SoundData)
 
-local function PlaySound(Scope : any, SoundId : string, Properties : {[string]: any}?)
-	local Sound = SoundService:FindFirstChild(SoundId.Value)
+local function PlaySound(Scope : any, SoundId : any, Properties : {[string]: any}?)
+	local Sound = SoundService:FindFirstChild(SoundId:Get())
 
 	if not Sound then
 		Sound = Scope:New(Scope:New("Sound", {
@@ -31,7 +31,7 @@ local function PlaySound(Scope : any, SoundId : string, Properties : {[string]: 
 end
 
 local function StopSound(SoundId)
-	local Sound = SoundService:FindFirstChild(SoundId.Value)
+	local Sound = SoundService:FindFirstChild(SoundId:Get())
 
 	if Sound then
 		Sound:Stop()
@@ -48,12 +48,12 @@ return function(Scope : any, Properties : Properties) : {RBXScriptConnection}
 		InputConnections[#InputConnections + 1] = RunService.RenderStepped:Connect(function(deltaTime)
 			local TimeHeldDown = os.clock() - HoldStart
 	
-			if Properties.ButtonHeldDown.Value then
-				Properties.CurrentBarSize.Value = math.min(Properties.CurrentBarSize.Value + deltaTime / Properties.prompt.HoldDuration, 1)
+			if Properties.ButtonHeldDown:Get() then
+				Properties.CurrentBarSize:Set(math.min(Properties.CurrentBarSize:Get() + deltaTime / Properties.prompt.HoldDuration, 1))
 	
-				SoundService:FindFirstChild(SoundData.HoldSoundId.Value).PlaybackSpeed = 0.5 + TimeHeldDown
+				SoundService:FindFirstChild(SoundData.HoldSoundId:Get()).PlaybackSpeed = 0.5 + TimeHeldDown
 			else
-				Properties.CurrentBarSize.Value = 0
+				Properties.CurrentBarSize:Set(0)
 			end
 		end)
 
@@ -64,14 +64,14 @@ return function(Scope : any, Properties : Properties) : {RBXScriptConnection}
 				Volume = 0.2,
 			})
 			PlaySound(Scope, SoundData.ClickSoundId)
-			Properties.ButtonHeldDown.Value = true
-			Properties.CurrentFrameScaleFactor.Value = Properties.InputFrameScaleFactor
+			Properties.ButtonHeldDown:Set(true)
+			Properties.CurrentFrameScaleFactor:Set(Properties.InputFrameScaleFactor)
 		end)
 
 		InputConnections[#InputConnections + 1] = Properties.prompt.PromptButtonHoldEnded:Connect(function()
 			StopSound(SoundData.HoldSoundId)
-			Properties.ButtonHeldDown.Value = false
-			Properties.CurrentFrameScaleFactor.Value = 1
+			Properties.ButtonHeldDown:Set(false)
+			Properties.CurrentFrameScaleFactor:Set(1)
 		end)
 	end
 
@@ -80,16 +80,16 @@ return function(Scope : any, Properties : Properties) : {RBXScriptConnection}
 			PlaySound(Scope, SoundData.TriggerSoundId)
 		else
 			PlaySound(Scope, SoundData.ClickSoundId)
-			Properties.ButtonHeldDown.Value = true
+			Properties.ButtonHeldDown:Set(true)
 
 			task.delay(1 / 60, function()
-                Properties.ButtonHeldDown.Value = false
+                Properties.ButtonHeldDown:Set(false)
 			end)
 		end
 	end)
 
 	InputConnections[#InputConnections + 1] = Properties.prompt.AncestryChanged:Connect(function(_, Parent)
-		if not Parent and Properties.ButtonHeldDown.Value then
+		if not Parent and Properties.ButtonHeldDown:Get() then
 			StopSound(SoundData.HoldSoundId)
 		end
 	end)

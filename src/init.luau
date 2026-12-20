@@ -320,7 +320,7 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 	end
 
 	-- Finish setup
-	PromptTransparency.Value = 0
+	PromptTransparency:Set(0)
 	
 	for _, Connection in InputConnections do
 		PromptScope:AddObject(Connection)
@@ -328,8 +328,8 @@ local function CreatePrompt(Prompt : ProximityPrompt, InputType : Enum.Proximity
 
 	-- Return cleanup function for when prompt is destroyed or player walks out of range
 	return function()
-		ButtonHeldDown.Value = false
-		PromptTransparency.Value = 1
+		ButtonHeldDown:Set(false)
+		PromptTransparency:Set(1)
 
 		task.delay(2, function()
 			PromptScope:Destroy()
